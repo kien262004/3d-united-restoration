@@ -1,16 +1,26 @@
-# CUDA_VISIBLE_DEVICES=4 python3 -W ignore eval_transibr.py --config configs/transibr_bigger_full.txt --expname no_vgg_loss --run_val --eval_dataset aleth_nerf  --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc --viewtrans_depth 8 --rendtrans_depth 8  --N_samples 64 --chunk_size 2000 --folder_name dark # --eval_scenes 6 # E005 
-# CUDA_VISIBLE_DEVICES=4 python3 -W ignore eval_transibr.py --config configs/transibr_bigger_full.txt --expname no_vgg_loss --run_val --eval_dataset revide  --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc --viewtrans_depth 8 --rendtrans_depth 8  --N_samples 64 --chunk_size 2000 --folder_name haze
-# CUDA_VISIBLE_DEVICES=3 python3 -W ignore eval_transibr.py --config configs/transibr_bigger_full.txt --expname bench_01 --run_val --eval_dataset scene_test  --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc --viewtrans_depth 8 --rendtrans_depth 8  --N_samples 64 --chunk_size 2000 --folder_name motion
-# CUDA_VISIBLE_DEVICES=3 python3 -W ignore eval_transibr.py --config configs/transibr_bigger_full.txt --expname bench_01 --run_val --eval_dataset scene_test_defocus  --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc --viewtrans_depth 8 --rendtrans_depth 8  --N_samples 64 --chunk_size 2000 --folder_name defocus
-# CUDA_VISIBLE_DEVICES=3 python3 -W ignore eval_transibr.py --config configs/transibr_bigger_full.txt --expname bench_01 --run_val --eval_dataset deblurrealdefocus  --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc --viewtrans_depth 8 --rendtrans_depth 8  --N_samples 64 --chunk_size 2000 --folder_name haze_real
-CUDA_VISIBLE_DEVICES=7 python3 -W ignore eval_transibr.py --config configs/transibr_bigger_full.txt --expname resnet34 --run_val --eval_dataset scatter_nerf  --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc --viewtrans_depth 8 --rendtrans_depth 8  --N_samples 64 --chunk_size 2000 --folder_name haze_real
-CUDA_VISIBLE_DEVICES=7 python3 -W ignore eval_transibr.py --config configs/transibr_bigger_full.txt --expname resnet34 --run_val --eval_dataset deblurrealdefocus  --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc --viewtrans_depth 8 --rendtrans_depth 8  --N_samples 64 --chunk_size 2000 --folder_name defocus_real
-CUDA_VISIBLE_DEVICES=7 python3 -W ignore eval_transibr.py --config configs/transibr_bigger_full.txt --expname resnet34 --run_val --eval_dataset deblurrealmotion  --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc --viewtrans_depth 8 --rendtrans_depth 8  --N_samples 64 --chunk_size 2000 --folder_name motion_real
-# CUDA_VISIBLE_DEVICES=3 python3 -W ignore eval_transibr.py --config configs/transibr_bigger_full.txt --expname bench_01 --run_val --eval_dataset deblurrealmotion  --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc --viewtrans_depth 8 --rendtrans_depth 8  --N_samples 64 --chunk_size 2000 --folder_name motion_real
-# CUDA_VISIBLE_DEVICES=4 python3 -W ignore eval_transibr.py --config configs/transibr_bigger_full.txt --expname bench_01 --run_val --eval_dataset revide  --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc --viewtrans_depth 8 --rendtrans_depth 8  --N_samples 64 --chunk_size 2000 --folder_name haze
-# CUDA_VISIBLE_DEVICES=4 python3 -W ignore eval_transibr.py --config configs/transibr_bigger_full.txt --expname bench_01 --run_val --eval_dataset aleth_nerf  --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc --viewtrans_depth 8 --rendtrans_depth 8  --N_samples 64 --chunk_size 2000 --folder_name dark
-# CUDA_VISIBLE_DEVICES=4 python3 -W ignore eval_transibr.py --config configs/transibr_bigger_full.txt --expname base --run_val --eval_dataset deblurrealdefocus  --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc --viewtrans_depth 8 --rendtrans_depth 8  --N_samples 64 --chunk_size 2000 --folder_name real_defocus
-# --eval_scenes blurcozy2room
+#!/usr/bin/env bash
+set -euo pipefail
 
-#  scene_test aleth_nerf scatter_nerf deblurrealdefocus
-# deblurrealdefocus
+GPU_ID="${GPU_ID:-0}"
+ROOTDIR="${ROOTDIR:-.}"
+EXPNAME="${EXPNAME:-bench_01}"
+EVAL_DATASET="${EVAL_DATASET:-scene_test}"
+FOLDER_NAME="${FOLDER_NAME:-output_scene}"
+DEGRAD_MODEL="${DEGRAD_MODEL:-sfnet}"
+DEGRAD_CKPT="${DEGRAD_CKPT:-sfnet_new_linear.pth}"
+
+CUDA_VISIBLE_DEVICES="$GPU_ID" python3 -W ignore eval_transibr.py \
+  --config configs/transibr_bigger_full.txt \
+  --rootdir "$ROOTDIR" \
+  --expname "$EXPNAME" \
+  --degrad_model "$DEGRAD_MODEL" \
+  --degrad_ckpt "$DEGRAD_CKPT" \
+  --run_val \
+  --eval_dataset "$EVAL_DATASET" \
+  --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc \
+  --viewtrans_depth 8 \
+  --rendtrans_depth 8 \
+  --N_samples 64 \
+  --chunk_size 2000 \
+  --folder_name "$FOLDER_NAME" \
+  "$@"
