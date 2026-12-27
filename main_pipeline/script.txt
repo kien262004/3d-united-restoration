@@ -1,0 +1,42 @@
+Experiment
+
+Dataset compare
+Blur
+Dark
+Haze C006_2 E005 E003_1
+
+Compare 
+GNT
+AnyIR + GNT
+PromptIR + GNT
+DACLIP + GNT
+GAURA
+Our
+Our + router 
+
+Main pipeline
+Base
+Add_self_atten
+Add_prompt
+Add_weight_types
+Add_strength
+Add_pipls_loss
+
+Main degrad_net
+resnet18
+resnet34
+sfnet
+
+Downstream for degrad_net
+full + resnet18
+full + resnet34
+full + sfnet
+
+Image real world
+Motion 
+Blur
+Dark
+
+
+
+
