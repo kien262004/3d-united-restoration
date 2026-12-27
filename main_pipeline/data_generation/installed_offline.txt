@@ -1,0 +1,74 @@
+BlurGenerator @ file:///workspace/raid/os_callbot/kiennh/nerf-gan/GNT/package/blurgenerator/BlurGenerator-1.1.0-py3-none-any.whl#sha256=ae227832c46fd486c5305aed72affb90c5cc5d1017076291e90fdabaca1fd563
+ConfigArgParse==1.7.5
+contourpy==1.3.2
+cuda-bindings==13.2.0
+cuda-pathfinder==1.5.0
+cuda-toolkit==13.0.2
+cycler==0.12.1
+filelock==3.25.2
+fonttools==4.62.1
+fsspec==2026.3.0
+ImageIO==2.37.3
+imageio-ffmpeg==0.6.0
+imgaug @ file:///workspace/raid/os_callbot/kiennh/nerf-gan/GNT/package/imgaug/imgaug-0.4.0-py2.py3-none-any.whl#sha256=ce61e65b4eb7405fc62c1b0a79d2fa92fd47f763aaecb65152d29243592111f9
+imutils @ file:///workspace/raid/os_callbot/kiennh/env/packages/imutils-0.5.4.tar.gz#sha256=03827a9fca8b5c540305c0844a62591cf35a0caec199cb0f2f0a4a0fb15d8f24
+Jinja2==3.1.6
+joblib @ file:///workspace/raid/os_callbot/kiennh/nerf-gan/GNT/package/scikit-learn/joblib-1.5.3-py3-none-any.whl#sha256=5fc3c5039fc5ca8c0276333a188bbd59d6b7ab37fe6632daa76bc7f9ec18e713
+kiwisolver==1.5.0
+lazy-loader==0.5
+lpips==0.1.4
+MarkupSafe==3.0.3
+matplotlib==3.10.8
+mpmath==1.3.0
+natsort @ file:///workspace/raid/os_callbot/kiennh/nerf-gan/GNT/package/natsort-8.4.0-py3-none-any.whl#sha256=4732914fb471f56b5cce04d7bae6f164a592c7712e1c85f9ef585e197299521c
+networkx==3.4.2
+numpy==2.2.6
+nvidia-cublas==13.1.0.3
+nvidia-cublas-cu12==12.1.3.1
+nvidia-cuda-cupti==13.0.85
+nvidia-cuda-cupti-cu12==12.1.105
+nvidia-cuda-nvrtc==13.0.88
+nvidia-cuda-nvrtc-cu12==12.1.105
+nvidia-cuda-runtime==13.0.96
+nvidia-cuda-runtime-cu12==12.1.105
+nvidia-cudnn-cu12==9.1.0.70
+nvidia-cudnn-cu13==9.19.0.56
+nvidia-cufft==12.0.0.61
+nvidia-cufft-cu12==11.0.2.54
+nvidia-cufile==1.15.1.6
+nvidia-curand==10.4.0.35
+nvidia-curand-cu12==10.3.2.106
+nvidia-cusolver==12.0.4.66
+nvidia-cusolver-cu12==11.4.5.107
+nvidia-cusparse==12.6.3.3
+nvidia-cusparse-cu12==12.1.0.106
+nvidia-cusparselt-cu13==0.8.0
+nvidia-nccl-cu12==2.21.5
+nvidia-nccl-cu13==2.28.9
+nvidia-nvjitlink==13.0.88
+nvidia-nvjitlink-cu12==12.9.86
+nvidia-nvshmem-cu13==3.4.5
+nvidia-nvtx==13.0.85
+nvidia-nvtx-cu12==12.1.105
+opencv-contrib-python-headless @ file:///workspace/raid/os_callbot/kiennh/nerf-gan/GNT/package/opencv_contrib_python_headless-4.13.0.92-cp37-abi3-manylinux_2_28_x86_64.whl#sha256=9e26469baed9069f627ea56fa46819690c4545580362071dd09f1dcf47a40f2f
+packaging @ file:///workspace/raid/os_callbot/kiennh/nerf-gan/GNT/package/imgaug/packaging-26.0-py3-none-any.whl#sha256=b36f1fef9334a5588b4166f8bcd26a14e521f2b55e6b9de3aaa80d3ff7a37529
+pandas @ file:///workspace/raid/os_callbot/kiennh/nerf-gan/GNT/package/pandas/pandas-2.3.3-cp310-cp310-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl#sha256=dd7478f1463441ae4ca7308a70e90b33470fa593429f9d4c578dd00d1fa78838
+pillow==12.1.1
+pyparsing==3.3.2
+python-dateutil==2.9.0.post0
+pytz @ file:///workspace/raid/os_callbot/kiennh/nerf-gan/GNT/package/pandas/pytz-2026.1.post1-py2.py3-none-any.whl#sha256=f2fd16142fda348286a75e1a524be810bb05d444e5a081f37f7affc635035f7a
+scikit-image==0.25.2
+scikit-learn @ file:///workspace/raid/os_callbot/kiennh/nerf-gan/GNT/package/scikit-learn/scikit_learn-1.7.2-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=7a58814265dfc52b3295b1900cfb5701589d30a8bb026c7540f1e9d3499d5ec8
+scipy==1.15.3
+shapely @ file:///workspace/raid/os_callbot/kiennh/nerf-gan/GNT/package/imgaug/shapely-2.1.2-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=e38a190442aacc67ff9f75ce60aec04893041f16f97d242209106d502486a142
+six==1.17.0
+sympy==1.13.1
+threadpoolctl @ file:///workspace/raid/os_callbot/kiennh/nerf-gan/GNT/package/scikit-learn/threadpoolctl-3.6.0-py3-none-any.whl#sha256=43a0b8fd5a2928500110039e43a5eed8480b918967083ea48dc3ab9f13c4a7fb
+tifffile==2025.5.10
+torch==2.5.1+cu121
+torchaudio==2.5.1+cu121
+torchvision==0.20.1+cu121
+tqdm==4.67.3
+triton==3.1.0
+typing_extensions==4.15.0
+tzdata @ file:///workspace/raid/os_callbot/kiennh/nerf-gan/GNT/package/pandas/tzdata-2025.3-py2.py3-none-any.whl#sha256=06a47e5700f3081aab02b2e513160914ff0694bce9947d6b76ebd6bf57cfc5d1

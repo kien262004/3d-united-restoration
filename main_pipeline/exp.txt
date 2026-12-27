@@ -1,0 +1,116 @@
+half_modified: modified
+modified: modified_full
+
+
+gaura_exp_modified_no_encode 100000
+blur
+21.7
+0.684
+0.342
+blur 200000
+22.22
+0.701
+0.324
+
+dark
+18.21
+0.701
+0.314
+
+dark 200000
+18.99
+0.708
+0.31
+
+
+
+
+gaura_exp_modified_no_encode_add_sfnet_no_strength
+blur 150000
+22.2
+0.706
+0.313
+blur 200000
+22.19
+0.707
+0.311
+
+dark 150000
+18.03
+0.663
+0.335
+
+dark 200000
+18.43
+0.674
+0.332
+
+
+
+gaura_exp_modified_no_encode_add_sfnet_add_modified_strength
+blur 150000
+21.97
+0.694
+0.333
+
+
+dark 150000
+18.71
+0.68
+0.366
+
+pipeline_first_modified_strength
+blur
+22.24
+0.716
+0.298
+
+blur: 840000
+22.66
+0.722
+0.297
+
+
+
+pipeline_train_degrad
+dark
+19.32
+0.727
+0.269
+
+blur
+22.98
+0.733
+0.284
+
+
+best_distill_modi
+blur
+23.02
+0.739
+0.276
+
+
+modified_add_reg
+820000
+dark
+19.55
+0.721
+0.289
+
+blur
+22.69
+0.725
+0.288
+
+modified_full
+900000
+dark
+19.63
+0.731
+0.284
+
+blur
+22.73
+0.729
+0.29
