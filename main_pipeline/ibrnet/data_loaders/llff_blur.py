@@ -24,6 +24,7 @@ from .data_utils import random_crop, random_flip, get_nearest_pose_ids
 from .llff_data_utils import load_llff_data, batch_parse_llff_poses
 import random
 from ibrnet.data_loaders.create_blur import gen_blur
+from .data_utils import resolve_data_path
 
 class LLFFBlurDataset(Dataset):    
     def __init__(self, args, mode, **kwargs):
@@ -34,7 +35,7 @@ class LLFFBlurDataset(Dataset):
         #     # self.CORRUPTIONS_out = [
         #     # ("", 1),
         # # ]
-        base_dir = os.path.join("/data/New_Data_Gen/data/real_iconic_noface/")
+        base_dir = resolve_data_path(args, "real_iconic_noface")
         self.args = args
         self.mode = mode  # train / test / validation
         self.num_source_views = args.num_source_views

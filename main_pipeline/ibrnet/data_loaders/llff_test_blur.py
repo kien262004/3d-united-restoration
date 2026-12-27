@@ -23,6 +23,7 @@ from .data_utils import random_crop, get_nearest_pose_ids
 from .llff_data_utils import load_llff_data, batch_parse_llff_poses
 import random
 from ibrnet.data_loaders.create_blur import gen_blur
+from .data_utils import resolve_data_path
 
 class LLFFTestBlurDataset(Dataset):
     
@@ -36,7 +37,7 @@ class LLFFTestBlurDataset(Dataset):
         #     # ("", 1),
         # # ]
             
-        self.folder_path = os.path.join("/data/New_Data_Gen/data/nerf_llff_data/")
+        self.folder_path = resolve_data_path(args, "nerf_llff_data")
         self.args = args
         self.mode = mode  # train / test / validation
         self.num_source_views = args.num_source_views

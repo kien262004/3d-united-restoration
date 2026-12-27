@@ -1,10 +1,15 @@
+import os
 import numpy as np
 import cv2
 from PIL import Image
 
 def get_noise_params_train(gain=4):
     
-    noise_data = np.load("/home/vinayak/restoration_nerf_finalsprint/data/synthetic_5d_j2_16_noiselevels6_wide_438x202x320x8.npz")
+    noise_profile_path = os.environ.get(
+        "NOISE_PROFILE_PATH",
+        os.path.join("data", "synthetic_5d_j2_16_noiselevels6_wide_438x202x320x8.npz"),
+    )
+    noise_data = np.load(noise_profile_path)
     sig_read_list = np.unique(noise_data['sig_read'])[2:]
     sig_shot_list = np.unique(noise_data['sig_shot'])[2:]
 

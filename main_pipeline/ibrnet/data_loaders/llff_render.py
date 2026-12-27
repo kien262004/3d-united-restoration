@@ -8,6 +8,7 @@ sys.path.append("../")
 from torch.utils.data import Dataset
 from .data_utils import random_crop, get_nearest_pose_ids
 from .llff_data_utils import load_llff_data, batch_parse_llff_poses
+from .data_utils import resolve_data_path
 
 
 class LLFFRenderDataset(Dataset):
@@ -16,7 +17,7 @@ class LLFFRenderDataset(Dataset):
                  scenes='fern',  # 'fern', 'flower', 'fortress', 'horns', 'leaves', 'orchids', 'room', 'trex'
                  **kwargs):
         self.args = args
-        self.folder_path = os.path.join("/workspace/raid/os_callbot/kiennh/nerf-gan/GNT/data/nerf_llff_data/")
+        self.folder_path = resolve_data_path(args, "nerf_llff_data")
         self.num_source_views = args.num_source_views
 
         print("loading {} for rendering".format(scenes))

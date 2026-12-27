@@ -23,11 +23,12 @@ from torch.utils.data import Dataset
 from .data_utils import random_crop, get_nearest_pose_ids
 from .llff_data_utils import load_llff_data, batch_parse_llff_poses
 import random
+from .data_utils import resolve_data_path
 
 class DehazeNeRFReal(Dataset):
     
     def __init__(self, args, mode, scenes=(), random_crop=True, **kwargs):
-        self.folder_path = os.path.join("/data/restoration_nerf/haze/dehazenerf/real_haze/")
+        self.folder_path = resolve_data_path(args, "haze", "dehazenerf", "real_haze")
         self.args = args
         mode = "test"
         self.mode = mode  # train / test / validation        

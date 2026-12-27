@@ -25,6 +25,7 @@ from .data_utils import rectify_inplane_rotation, random_crop, random_flip, get_
 from .llff_data_utils import load_llff_data, batch_parse_llff_poses
 import random
 from ibrnet.data_loaders.create_blur import gen_blur
+from .data_utils import resolve_data_path
 
 class IBRNetCollectedBlurDataset(Dataset):
     
@@ -39,8 +40,8 @@ class IBRNetCollectedBlurDataset(Dataset):
         # # ]
         
         self.args = args
-        self.folder_path1 = os.path.join("/data/New_Data_Gen/data/ibrnet_collected_1/")
-        self.folder_path2 = os.path.join("/data/New_Data_Gen/data/ibrnet_collected_2/")
+        self.folder_path1 = resolve_data_path(args, "ibrnet_collected_1")
+        self.folder_path2 = resolve_data_path(args, "ibrnet_collected_2")
         self.rectify_inplane_rotation = args.rectify_inplane_rotation
         self.mode = mode  # train / test / validation
         self.num_source_views = args.num_source_views
