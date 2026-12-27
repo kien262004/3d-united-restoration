@@ -1,186 +1,180 @@
-# GAURA: Generalizable Approach for Unified Restoration and Rendering of Arbitrary Views (ECCV 2024)
-[Vinayak Gupta](https://vinayak-vg.github.io/)<sup>1*</sup>,
-[Rongali Girish](https://girish445ai.github.io/)<sup>1*</sup>,
-[Mukund Varma T](https://mukundvarmat.github.io/)<sup>2*</sup>,
-[Ayush Tewari](https://ayushtewari.com/)<sup>3</sup>,
-[Kaushik Mitra](https://www.ee.iitm.ac.in/kmitra/)<sup>1</sup>,
+# Main Pipeline — 3D United Restoration
 
-<sup>1 </sup>Indian Institute of Technology Madras, <sup>2 </sup>University of California, San Diego, <sup>3 </sup>Massachusetts Institute of Technology, Cambridge 
+Pipeline huấn luyện, finetune, đánh giá và render novel view cho bài toán phục hồi cảnh 3D đa suy giảm (**3D United Restoration**).
 
-<sup>\*</sup> Equal Contributions
+Pipeline kết hợp 3 thành phần chính:
+1. **`degrad_net`** (`ibrnet/degrad_network.py`): nạp trọng số từ [`DAM-module`](../DAM-module/README.md) để trích xuất đặc trưng suy giảm (`degrad_feat`, `regressed`) từ các source views.
+2. **`feature_net`** (`ibrnet/feature_network.py`): mạng ResUNet trích xuất bản đồ đặc trưng 2D được điều kiện hóa theo đặc trưng suy giảm.
+3. **`net_coarse` / `net_fine`** (`ibrnet/transformer_network.py`, `ibrnet/mlp_network.py`): tổng hợp thông tin đa góc nhìn (view + ray transformer) để tái tạo ảnh sạch và bản đồ độ sâu ở góc nhìn mới.
 
-[Project Page](https://vinayak-vg.github.io/GAURA/) | [Paper](https://arxiv.org/pdf/2402.04632.pdf)
+## Cấu trúc thư mục
 
-This repository is built based on GNT's [offical repository](https://github.com/VITA-Group/GNT)
-
-<ul>
-  <li><span style="color: red">Code is Ready!</span> The code has been cleaned up for training and evaluation. 
-  <li><span style="color: red">News!</span> GAURA is accepted at ECCV 2024 🎉. 
-  <!-- Our updated cross-scene trained <a href="https://github.com/VITA-Group/GNT#pre-trained-models">checkpoint</a> should generalize to complex scenes, and even achieve comparable results to SOTA per-scene optimized methods without further tuning! -->
-  </li>
-  <!-- <li><span style="color: red">News!</span> Our work was presented by Prof. Atlas in his <a href="https://mit.zoom.us/rec/play/O-E4BZQZLc4km4Xd9EFXrMleMBPVoxK73HzZwo7iEmndSZb--QJXHoo4apFKWT_VEA09TQSO7p6CkIuw.q0ReKAVz5tfsS2Ye?continueMode=true&_x_zm_rtaid=GwwbZYSBSbqSZaZ-b10Qqw.1666125821172.50b38719911eea3b66d299aac233d421&_x_zm_rhtaid=94">talk</a> at the <a href="https://sites.google.com/view/visionseminar">MIT Vision and Graphics Seminar</a> on 10/17/22.</li> -->
-</ul>
-
-## Introduction
-
-Neural rendering methods can achieve near-photorealistic image synthesis of scenes from posed input images. However, when the images are imperfect, e.g., captured in very low-light conditions, state- of-the-art methods fail to reconstruct high-quality 3D scenes. Recent approaches have tried to address this limitation by modeling various degradation processes in the image formation model; however, this limits them to specific image degradations. In this paper, we propose a general- izable neural rendering method that can perform high-fidelity novel view synthesis under several degradations. Our method, GAURA, is learning- based and does not require any test-time scene-specific optimization. It is trained on a synthetic dataset that includes several degradation types. GAURA outperforms state-of-the-art methods on several benchmarks for low-light enhancement, dehazing, deraining, and on-par for motion deblurring. Further, our model can be efficiently fine-tuned to any new incoming degradation using minimal data. We thus demonstrate adapta- tion results on two unseen degradations, desnowing and removing defocus blur. 
-
-![teaser](assets/teaserv5-1.png)
-
-## Installation
-
-Clone this repository:
-
-```bash
-git clone https://github.com/Vinayak-VG/GAURA.git
-cd GAURA/
-git submodule update --init --recursive
-cd data_generation/MiDAS/weights
-wget https://github.com/isl-org/MiDaS/releases/download/v3_1/dpt_beit_large_512.pt
-wget https://github.com/isl-org/MiDaS/releases/download/v3_1/dpt_swin2_large_384.pt
+```text
+main_pipeline/
+├── config.py               # Định nghĩa toàn bộ CLI arguments (hỗ trợ configargparse)
+├── train.py                # Vòng lặp huấn luyện chính (hỗ trợ DDP, TensorBoard, logging)
+├── finetune.py             # Entrypoint finetune (tái sử dụng train.py với --finetune)
+├── eval_transibr.py        # Đánh giá PSNR / SSIM / LPIPS và xuất ảnh dự đoán
+├── render_gsn.py           # Render chuỗi ảnh novel view
+├── utils.py                # Hàm tính PSNR, SSIM, LPIPS, colorize depth và tiện ích ảnh
+├── configs/
+│   ├── transibr_bigger_full.txt
+│   └── transibr_bigger_full_finetune.txt
+├── ibrnet/
+│   ├── model.py            # Quản lý degrad_net, feature_net, net_coarse/net_fine, ckpt
+│   ├── degrad_network.py   # Kiến trúc DAM (sfnet, resnet18/34/50/101)
+│   ├── feature_network.py  # ResUNet feature extractor
+│   ├── transformer_network.py / mlp_network.py / prompt_block.py
+│   ├── criterion.py        # MSE + VGGPerceptualLoss (load VGG16 1 lần, dynamic patch)
+│   ├── runtime_utils.py    # Hàm dùng chung: device, logging, feature extraction, render view
+│   ├── projection.py / sample_ray.py / render_ray.py / render_image.py
+│   └── data_loaders/       # Các dataset loader (resolve path qua --data_root / <rootdir>/data)
+├── data_generation/        # Script sinh dữ liệu suy giảm & ước lượng độ sâu (MiDaS)
+├── eval_scripts/           # Các script đánh giá theo từng benchmark
+├── run.sh / eval.sh / finetune.sh / render.sh
 ```
 
-The code is tested with python 3.8, cuda == 11.1, pytorch == 1.10.1. Additionally dependencies include: 
+## Cài đặt môi trường
+
+Các thư viện Python chính cần thiết:
 
 ```bash
-torchvision
-ConfigArgParse
-imageio
-matplotlib
-numpy
-opencv_contrib_python
-Pillow
-scipy
-imageio-ffmpeg
-lpips
-scikit-image
+pip install torch torchvision ConfigArgParse imageio imageio-ffmpeg \
+  matplotlib numpy opencv-contrib-python Pillow scipy lpips \
+  scikit-image natsort tensorboard
 ```
 
-## Datasets
+Nếu sử dụng công cụ sinh dữ liệu suy giảm cần depth map (`data_generation/`), đặt trọng số MiDaS vào `data_generation/MiDaS/weights/`.
 
-### Training Dataset (Synthetic Scenes)
-We reuse the training, evaluation datasets from [IBRNet](https://github.com/googleinterns/IBRNet). All datasets must be downloaded to a directory `data/` within the project folder and must follow the below organization. 
-```bash
-├──data/
-    ├──ibrnet_collected_1/
-    ├──ibrnet_collected_2/
-    ├──real_iconic_noface/
-    ├──nerf_llff_data/
-```
-We refer to [IBRNet's](https://github.com/googleinterns/IBRNet) repository to download and prepare data. For ease, we consolidate the instructions below:
-```bash
-mkdir data
-cd data/
+## Tổ chức dữ liệu
 
-# IBRNet captures
-gdown https://drive.google.com/uc?id=1rkzl3ecL3H0Xxf5WTyc2Swv30RIyr1R_
-unzip ibrnet_collected.zip
+Tất cả data loader tự động lấy thư mục gốc dữ liệu từ `--data_root` (nếu bỏ trống sẽ dùng `<rootdir>/data`):
 
-# LLFF
-gdown https://drive.google.com/uc?id=1ThgjloNt58ZdnEuiCeRf9tATJ-HI0b01
-unzip real_iconic_noface.zip
-
-## [IMPORTANT] remove scenes that appear in the test set
-cd real_iconic_noface/
-rm -rf data2_fernvlsb data2_hugetrike data2_trexsanta data3_orchid data5_leafscene data5_lotr data5_redflower data2_chesstable data2_colorfountain data4_shoerack data4_stove
-cd ../
-mkdir test_data/
-mv real_iconic_noface/data2_chesstable test_data/
-mv real_iconic_noface/data2_colorfountain test_data/
-mv real_iconic_noface/data4_shoerack test_data/
-mv real_iconic_noface/data4_stove test_data/
-
-# LLFF dataset (eval)
-gdown https://drive.google.com/uc?id=16VnMcF1KJYxN9QId6TClMsZRahHNMW5g
-unzip nerf_llff_data.zip
+```text
+<data_root>/
+├── ibrnet_collected_1/              # Train (IBRNet scenes)
+├── ibrnet_collected_2/              # Train (IBRNet scenes)
+├── real_iconic_noface/              # Train (LLFF iconic scenes)
+├── nerf_llff_data/                  # Eval (LLFF)
+├── eval_dataset/
+│   ├── LOM_full/                    # aleth_nerf (Low-light)
+│   ├── REVIDE_inside/               # revide (Haze)
+│   ├── ScatterNerf/                 # scatter_nerf (Real haze)
+│   ├── blur/                        # scene_test / deblursynmotion
+│   ├── synthetic_defocus_blur/      # scene_test_defocus
+│   ├── real_camera_motion_blur/     # deblurrealmotion
+│   └── real_defocus_blur/           # deblurrealdefocus
+└── real_data/
+    ├── dark/llnerf/                 # llnerf
+    ├── noise/                       # nannerf
+    ├── rain/                        # realrain
+    └── snow/                        # realsnow
 ```
 
-### Evaluation Dataset (Real Scenes)
-```bash
-# Low-Light Enhancement
-## Aleth-NeRF Dataset
-gdown https://drive.google.com/file/d/1orgKEGApjwCm6G8xaupwHKxMbT2s9IAG
-tar -xvzf LOM_full.tar.gz
+## Các tham số CLI quan trọng
 
-## LLNeRF Dataset
-gdown https://drive.google.com/file/d/1RfdBe7xJbNnyOvq_B6_cBBbvNRLumtFu
-tar -xvzf normal-light-scenes.tar.gz
+| Tham số | Mặc định | Mô tả |
+| :--- | :--- | :--- |
+| `--config` | `None` | Đường dẫn file config trong `configs/` |
+| `--rootdir` | thư mục `main_pipeline/` | Thư mục gốc lưu `out/<expname>/` và mặc định cho `data/` |
+| `--data_root` | `""` (`<rootdir>/data`) | Thư mục gốc chứa toàn bộ datasets |
+| `--expname` | `default_exp` | Tên thí nghiệm (lưu checkpoint & log tại `<rootdir>/out/<expname>`) |
+| `--degrad_model` | `sfnet` | Backbone cho `degrad_net` (`sfnet`, `resnet18`, `resnet34`, `resnet50`, `resnet101`) |
+| `--degrad_ckpt` | `sfnet_new_linear.pth` | Checkpoint DAM khởi tạo (tự tìm theo cwd hoặc `main_pipeline/`) |
+| `--freeze_degrad` | `False` | Đóng băng trọng số `degrad_net` khi train |
+| `--lrate_degrad` | `1e-5` | Learning rate riêng cho `degrad_net` |
+| `--vgg_loss_weight` | `0.01` | Trọng số VGG perceptual loss (đặt `0` để tắt khi `N_rand` không phải số chính phương) |
+| `--ckpt_path` | `""` | Chỉ định trực tiếp một file `.pth` để nạp khi train/eval/render |
 
-# Haze
-## REVIDE-HAZE Dataset
-gdown https://drive.google.com/file/d/1MYaVMUtcfqXeZpnbsfoJ2JBcpZUUlXGg
-Note: We only pick these scenes - J005, L004, L008 and W002 for evaluation.
+## Hướng dẫn sử dụng
 
-# Motion Blur
-## Deblur-NeRF Dataset
-https://drive.google.com/drive/folders/1X-NfxsZXWH5c4vjaKVjlFnEQU-l54ag_?usp=sharing
+### 1. Huấn luyện (Training)
 
-# Defocus Blur
-## Deblur-NeRF Dataset
-https://drive.google.com/drive/folders/1qXSgGWUbgIfKdNK16AytEHvxO0lRZ0K5?usp=drive_link
-
-For Rain and Snow, we manually collected videos from Youtube and ran COLMAP to obtain the poses. These scenes don't have corresponding ground truth.
-```
-
-## Data Preparation
-
-For Haze and Defocus degradations, we require depth maps that are precomputed and saved to save time while training. Download the weights from [(Github Release)](https://github.com/Vinayak-VG/GAURA/releases/tag/release) and store them in data_generation/MiDaS/weights
+Đặt checkpoint DAM (`sfnet_new_linear.pth`) vào `main_pipeline/` hoặc truyền `--degrad_ckpt /path/to/dam.pth`, sau đó chạy:
 
 ```bash
-python3 data_generation/generate_depths.py --data_dir data/
+cd main_pipeline
+GPU_ID=0 ROOTDIR=. EXPNAME=bench_01 bash run.sh --data_root /path/to/data
 ```
 
-## Usage
-
-### Training
-
-If you wish to start training from the pre-trained weights of GNT, then you can create a folder in out/ with the name of the experiment and then put the pre-trained weights in the folder. 
+Hoặc chạy trực tiếp:
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 python3 -W ignore train.py --config configs/transibr_bigger_full.txt --expname gaura_exp --n_iters 200000 --N_rand 324 --i_img 10000 --i_weights 10000 --typeofmodel yesstrgth_dyndeg_emb_wgt_strenc --pretrained_allweights --viewtrans_depth 8 --rendtrans_depth 8 --ft_corrup gen --train_dataset llff_dyn+ibrnet_collected_dyn --eval_dataset llff_test_dyn --sample_mode center --N_samples 64
+CUDA_VISIBLE_DEVICES=0 python3 -W ignore train.py \
+  --config configs/transibr_bigger_full.txt \
+  --rootdir . \
+  --data_root /path/to/data \
+  --expname bench_01 \
+  --degrad_model sfnet \
+  --degrad_ckpt sfnet_new_linear.pth \
+  --n_iters 300000 \
+  --N_rand 324 \
+  --i_img 10000 \
+  --i_weights 10000 \
+  --pretrained_allweights \
+  --viewtrans_depth 8 \
+  --rendtrans_depth 8 \
+  --ft_corrup gen \
+  --train_dataset llff_dyn+ibrnet_collected_dyn \
+  --eval_dataset aleth_nerf \
+  --sample_mode center \
+  --N_samples 64 \
+  --eval_scenes bike
 ```
 
-### Evaluation
-
-You could also download our pre-train weights for direct model evaluation from [(Github Release)](https://github.com/Vinayak-VG/GAURA/releases/tag/release)
-To evaluate on any new scene, please place the scene in the test folder. Then in ibrnet/data_loaders/scene_test.py, change the factor=1 in line 57 according to the resolution you choose. Also please change folder_path in line 30. According to the type of input degradation, change the degradation type in line 103. For example scenes, please checkout assets/example. After making the following changes, run: 
+### 2. Finetuning trên suy giảm mới
 
 ```bash
-# Accordingly change the scene name in the eval.sh
-bash eval.sh
+GPU_ID=0 ROOTDIR=. EXPNAME=finetune_defocus FT_CORRUP=defocus bash finetune.sh --data_root /path/to/data
 ```
 
-<!-- To evaluate Low-Light Enhancement Results on Real Data
+### 3. Đánh giá (Evaluation)
+
+Tính **PSNR**, **SSIM**, **LPIPS** và xuất ảnh phục hồi + depth map:
+
 ```bash
-# On Aleth-NeRF Dataset
-bash eval_scripts/eval_aleth.sh 
-
-# On LLNeRF Dataset
-bash eval_scripts/eval_llnerf.sh
+GPU_ID=0 \
+ROOTDIR=. \
+EXPNAME=bench_01 \
+EVAL_DATASET=scene_test \
+FOLDER_NAME=output_scene \
+bash eval.sh --data_root /path/to/data --ckpt_path /path/to/model_870000.pth
 ```
 
-To evaluate Motion Blur Removal Results on Deblur-NeRF Real Dataset
+### 4. Render Novel View
+
 ```bash
-bash eval_scripts/eval_real_motion.sh
+GPU_ID=0 \
+ROOTDIR=. \
+EXPNAME=bench_01 \
+EVAL_DATASET=llff_render \
+EVAL_SCENE=still \
+FOLDER_NAME=render_video \
+CKPT_PATH=out/bench_01/model_870000.pth \
+bash render.sh --data_root /path/to/data
 ```
 
-To evaluate Haze Removal Results on REVIDE-Haze Real Dataset
-```bash
-bash eval_scripts/eval_revidehaze.sh 
-``` -->
+## Cấu trúc thư mục output
 
-The code has been recently tidied up for release and could perhaps contain tiny bugs. Please feel free to open an issue.
-
-
-## Cite this work
-
-If you find our work/code implementation useful for your own research, please cite our paper.
-
+```text
+<rootdir>/out/<expname>/
+├── args.txt            # Toàn bộ tham số đã dùng
+├── config.txt          # Bản sao file config
+├── train.log           # Log huấn luyện dạng văn bản
+├── tensorboard/        # Log TensorBoard (loss, lr, PSNR)
+├── model_XXXXXX.pth    # Checkpoint định kỳ
+└── <folder_name>/      # Ảnh kết quả evaluation / render
 ```
+
+## Tham khảo
+
+Pipeline này được phát triển kế thừa từ **GAURA**, **GNT** và **IBRNet**:
+
+```bibtex
 @inproceedings{gupta2024gaura,
   title={GAURA: Generalizable Approach for Unified Restoration and Rendering of Arbitrary Views},
   author={Gupta, Vinayak and Girish, Rongali Simhachala Venkata and Mukund Varma, T and Tewari, Ayush and Mitra, Kaushik},
   booktitle={ECCV},
-  year={2024},
+  year={2024}
 }
 ```
