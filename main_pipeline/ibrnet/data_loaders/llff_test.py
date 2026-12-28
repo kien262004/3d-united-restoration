@@ -23,6 +23,7 @@ from torch.utils.data import Dataset
 from .data_utils import random_crop, get_nearest_pose_ids
 from .llff_data_utils import load_llff_data, batch_parse_llff_poses
 import random
+from .data_utils import resolve_data_path
 
 class LLFFTestDataset(Dataset):
     
@@ -136,7 +137,7 @@ class LLFFTestDataset(Dataset):
                 ("", 0)
             ]
             
-        self.folder_path = os.path.join("/data/New_Data_Gen/data/nerf_llff_data/")
+        self.folder_path = resolve_data_path(args, "nerf_llff_data")
         self.args = args
         self.mode = mode  # train / test / validation
         self.num_source_views = args.num_source_views

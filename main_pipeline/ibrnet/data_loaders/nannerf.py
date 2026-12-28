@@ -23,12 +23,13 @@ from torch.utils.data import Dataset
 from .data_utils import random_crop, get_nearest_pose_ids
 from .llff_data_utils import load_llff_data, batch_parse_llff_poses
 import random
+from .data_utils import resolve_data_path
 
 class NANNeRFNoiseDataloader(Dataset):
 
     def __init__(self, args, mode, scenes=(), random_crop=True, **kwargs):
         # self.folder_path = os.path.join("/data/cilab4090/restoration_nerf/real_data/rain")
-        self.folder_path = os.path.join("/home/vinayak/restoration_nerf_finalsprint/real_data/noise")
+        self.folder_path = resolve_data_path(args, "real_data", "noise")
         self.args = args
         self.mode = mode  # train / test / validation
         self.num_source_views = args.num_source_views

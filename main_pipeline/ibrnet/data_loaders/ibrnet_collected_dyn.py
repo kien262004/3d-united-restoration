@@ -30,13 +30,14 @@ from ibrnet.data_loaders.create_dark.create_dark import process_image
 from ibrnet.data_loaders.create_rain.create_rain import create_rain
 from ibrnet.data_loaders.create_noise.create_noise import burst_noise
 from ibrnet.data_loaders.create_snow.create_snow import snow_sim
+from .data_utils import resolve_data_path
 class IBRNetCollectedDatasetDynamic(Dataset):
     
     def __init__(self, args, mode, random_crop=True, **kwargs):
 
         self.args = args
-        self.folder_path1 = os.path.join("/workspace/raid/os_callbot/kiennh/nerf-gan/GNT/data/ibrnet_collected_1/")
-        self.folder_path2 = os.path.join("/workspace/raid/os_callbot/kiennh/nerf-gan/GNT/data/ibrnet_collected_2/")
+        self.folder_path1 = resolve_data_path(args, "ibrnet_collected_1")
+        self.folder_path2 = resolve_data_path(args, "ibrnet_collected_2")
         self.rectify_inplane_rotation = args.rectify_inplane_rotation
         self.mode = mode  # train / test / validation
         self.num_source_views = args.num_source_views

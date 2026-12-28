@@ -29,12 +29,13 @@ from ibrnet.data_loaders.create_dark.create_dark import process_image
 from ibrnet.data_loaders.create_rain.create_rain import create_rain
 from ibrnet.data_loaders.create_noise.create_noise import burst_noise
 from ibrnet.data_loaders.create_snow.create_snow import snow_sim
+from .data_utils import resolve_data_path
 
 
 class LLFFDatasetDynamic(Dataset):    
     def __init__(self, args, mode, **kwargs):
         
-        base_dir = os.path.join("/workspace/raid/os_callbot/kiennh/nerf-gan/GNT/data/real_iconic_noface/")
+        base_dir = resolve_data_path(args, "real_iconic_noface")
         self.args = args
         self.mode = mode  # train / test / validation
         self.num_source_views = args.num_source_views

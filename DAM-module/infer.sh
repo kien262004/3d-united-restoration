@@ -1,5 +1,16 @@
-python infer.py \
---dataset path \
---ckpt '/datanas09/kiennh/nerf-gan/DR-learning/save/SupCon/path_models/SupCon_path_sfnet_lr_0.001_decay_0.0001_bsz_64_temp_0.1_trial_0_cosine/ckpt_epoch_20.pth' \
---data_folder ../datasets/Output_Dataset/ \
---model 'sfnet'
+#!/usr/bin/env bash
+set -euo pipefail
+
+GPU_ID="${GPU_ID:-0}"
+MODEL_NAME="${MODEL_NAME:-sfnet}"
+CKPT_PATH="${CKPT_PATH:-./save/SupCon/path_models/ckpt_epoch_20.pth}"
+DATA_FOLDER="${DATA_FOLDER:-../datasets/Output_Dataset}"
+OUTPUT_DIR="${OUTPUT_DIR:-./visualize}"
+
+CUDA_VISIBLE_DEVICES="$GPU_ID" python3 infer.py \
+  --dataset path \
+  --ckpt "$CKPT_PATH" \
+  --data_folder "$DATA_FOLDER" \
+  --output_dir "$OUTPUT_DIR" \
+  --model "$MODEL_NAME" \
+  "$@"

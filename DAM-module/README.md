@@ -1,146 +1,174 @@
-# SupContrast: Supervised Contrastive Learning
-<p align="center">
-  <img src="figures/teaser.png" width="700">
-</p>
+# DAM-module — Degradation-Aware Module
 
-This repo covers an reference implementation for the following papers in PyTorch, using CIFAR as an illustrative example:  
-(1) Supervised Contrastive Learning. [Paper](https://arxiv.org/abs/2004.11362)  
-(2) A Simple Framework for Contrastive Learning of Visual Representations. [Paper](https://arxiv.org/abs/2002.05709)  
+Module huấn luyện trước khối trích xuất đặc trưng suy giảm ảnh (**Degradation-Aware Module — DAM**) bằng **Supervised Contrastive Learning (SupCon)** và đánh giá downstream bằng **Linear Classifier** trong hệ thống **3D United Restoration**.
 
-## Update
+Checkpoint sinh ra từ module này (ví dụ: `sfnet_new_linear.pth`) được nạp trực tiếp vào `degrad_net` của [`main_pipeline`](../main_pipeline/README.md) để điều kiện hóa quá trình phục hồi và render 3D.
 
-${\color{red}Note}$: if you found it not easy to parse the supcon loss implementation in this repo, we got you. Supcon loss essentially is just a cross-entropy loss (see eq 4 in the [StableRep](https://arxiv.org/pdf/2306.00984.pdf) paper). So we got a cleaner and simpler implementation [here](https://github.com/google-research/syn-rep-learn/blob/main/StableRep/models/losses.py#L49). Hope it helps.
+## Cấu trúc thư mục
 
-ImageNet model (small batch size with the trick of the momentum encoder) is released [here](https://www.dropbox.com/s/l4a69ececk4spdt/supcon.pth?dl=0). It achieved > 79% top-1 accuracy.
-
-## Loss Function
-The loss function [`SupConLoss`](https://github.com/HobbitLong/SupContrast/blob/master/losses.py#L11) in `losses.py` takes `features` (L2 normalized) and `labels` as input, and return the loss. If `labels` is `None` or not passed to the it, it degenerates to SimCLR.
-
-Usage:
-```python
-from losses import SupConLoss
-
-# define loss with a temperature `temp`
-criterion = SupConLoss(temperature=temp)
-
-# features: [bsz, n_views, f_dim]
-# `n_views` is the number of crops from each image
-# better be L2 normalized in f_dim dimension
-features = ...
-# labels: [bsz]
-labels = ...
-
-# SupContrast
-loss = criterion(features, labels)
-# or SimCLR
-loss = criterion(features)
-...
+```text
+DAM-module/
+├── main_supcon_new.py      # Huấn luyện SupCon encoder + tự động vẽ t-SNE theo epoch
+├── main_classifier.py      # Huấn luyện linear classifier (linear probing) từ checkpoint SupCon
+├── infer.py                # Trích xuất đặc trưng encoder và xuất biểu đồ t-SNE
+├── infer_classifier.py     # Đánh giá classifier (classification report & confusion matrix)
+├── demo_class.py           # Demo suy luận phân loại suy giảm trên thư mục ảnh thô
+├── losses.py               # Cài đặt SupConLoss / SimCLR loss
+├── util.py                 # AverageMeter, TwoCropTransform, scheduler, optimizer, save_model
+├── networks/
+│   ├── dwt_no_merge_new.py # Backbone chính: sfnet (DWT Spatial-Frequency), resnet18/34/50/101
+│   ├── dwt.py              # Khối biến đổi Wavelet (DWT)
+│   └── ...
+├── dataset/                # Dataset helpers
+├── train.sh                # Script mẫu huấn luyện SupCon
+├── run_classify.sh         # Script mẫu train + eval linear classifier
+├── infer.sh                # Script mẫu trích xuất đặc trưng & vẽ t-SNE
+└── demo.sh                 # Script mẫu chạy demo trên ảnh thô
 ```
 
-## Comparison
-Results on CIFAR-10:
-|          |Arch | Setting | Loss | Accuracy(%) |
-|----------|:----:|:---:|:---:|:---:|
-|  SupCrossEntropy | ResNet50 | Supervised   | Cross Entropy |  95.0  |
-|  SupContrast     | ResNet50 | Supervised   | Contrastive   |  96.0  | 
-|  SimCLR          | ResNet50 | Unsupervised | Contrastive   |  93.6  |
+## Các backbone hỗ trợ
 
-Results on CIFAR-100:
-|          |Arch | Setting | Loss | Accuracy(%) |
-|----------|:----:|:---:|:---:|:---:|
-|  SupCrossEntropy | ResNet50 | Supervised   | Cross Entropy |  75.3 |
-|  SupContrast     | ResNet50 | Supervised   | Contrastive   |  76.5 | 
-|  SimCLR          | ResNet50 | Unsupervised | Contrastive   |  70.7 |
+Định nghĩa trong `networks/dwt_no_merge_new.py` (`model_dict`):
 
-Results on ImageNet (Stay tuned):
-|          |Arch | Setting | Loss | Accuracy(%) |
-|----------|:----:|:---:|:---:|:---:|
-|  SupCrossEntropy | ResNet50 | Supervised   | Cross Entropy |  -  |
-|  SupContrast     | ResNet50 | Supervised   | Contrastive   |  79.1 (MoCo trick)  | 
-|  SimCLR          | ResNet50 | Unsupervised | Contrastive   |  -  |
+| Tên `--model` | Feature Dim | Ghi chú |
+| :--- | :---: | :--- |
+| `sfnet` | `512` | Mặc định cho pipeline 3D United Restoration (kết hợp nhánh không gian & tần số DWT) |
+| `resnet18` | `512` | Backbone ResNet nhẹ |
+| `resnet34` | `512` | Backbone ResNet trung bình |
+| `resnet50` | `2048` | Backbone ResNet sâu |
+| `resnet101` | `2048` | Backbone ResNet sâu |
 
-## Running
-You might use `CUDA_VISIBLE_DEVICES` to set proper number of GPUs, and/or switch to CIFAR100 by `--dataset cifar100`.  
-**(1) Standard Cross-Entropy**
+## Chuẩn bị dữ liệu
+
+Dữ liệu ảnh suy giảm được tổ chức theo chuẩn `torchvision.datasets.ImageFolder`:
+
+```text
+datasets/
+├── train/
+│   ├── dark/
+│   ├── haze/
+│   ├── rain/
+│   ├── motion/
+│   ├── burstnoise/
+│   └── clean/
+└── small_val/
+    ├── dark/
+    ├── haze/
+    ├── rain/
+    ├── motion/
+    ├── burstnoise/
+    └── clean/
 ```
-python main_ce.py --batch_size 1024 \
-  --learning_rate 0.8 \
-  --cosine --syncBN \
+
+## Hướng dẫn sử dụng
+
+### 1. Huấn luyện SupCon Encoder (Pretraining)
+
+Chạy nhanh qua `train.sh` (hỗ trợ ghi đè biến môi trường và truyền thêm tham số CLI):
+
+```bash
+cd DAM-module
+GPU_ID=0 MODEL_NAME=sfnet DATA_FOLDER=../datasets/train VAL_FOLDER=../datasets/small_val bash train.sh
 ```
-**(2) Supervised Contrastive Learning**  
-Pretraining stage:
-```
-python main_supcon.py --batch_size 1024 \
-  --learning_rate 0.5 \
+
+Hoặc chạy trực tiếp bằng Python:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python3 main_supcon_new.py \
+  --batch_size 64 \
+  --learning_rate 0.001 \
   --temp 0.1 \
-  --cosine
-```
-
-<s>You can also specify `--syncBN` but I found it not crucial for SupContrast (`syncBN` 95.9% v.s. `BN` 96.0%). </s>
-
-WARN: Currently, `--syncBN` has no effect since the code is using `DataParallel` instead of `DistributedDataParaleel`
-
-Linear evaluation stage:
-```
-python main_linear.py --batch_size 512 \
-  --learning_rate 5 \
-  --ckpt /path/to/model.pth
-```
-**(3) SimCLR**  
-Pretraining stage:
-```
-python main_supcon.py --batch_size 1024 \
-  --learning_rate 0.5 \
-  --temp 0.5 \
-  --cosine --syncBN \
-  --method SimCLR
-```
-The `--method SimCLR` flag simply stops `labels` from being passed to `SupConLoss` criterion.
-Linear evaluation stage:
-```
-python main_linear.py --batch_size 512 \
-  --learning_rate 1 \
-  --ckpt /path/to/model.pth
-```
-
-On custom dataset:
-```
-python main_supcon.py --batch_size 1024 \
-  --learning_rate 0.5  \ 
-  --temp 0.1 --cosine \
+  --cosine \
+  --num_workers 4 \
+  --epochs 100 \
+  --lr_decay_epochs "50,80,90,95" \
   --dataset path \
-  --data_folder ./path \
+  --data_folder ../datasets/train \
+  --val_folder ../datasets/small_val \
   --mean "(0.4914, 0.4822, 0.4465)" \
   --std "(0.2675, 0.2565, 0.2761)" \
-  --method SimCLR
+  --method SupCon \
+  --save_freq 5 \
+  --model sfnet \
+  --size 112
 ```
 
-The `--data_folder` must be of form ./path/label/xxx.png folowing https://pytorch.org/docs/stable/torchvision/datasets.html#torchvision.datasets.ImageFolder convension.
+- Checkpoint được lưu tại: `save/SupCon/path_models/<model_name>/ckpt_epoch_*.pth` và `last.pth`.
+- Biểu đồ t-SNE validation được lưu tại: `save/SupCon/path_models/<model_name>_tsne/`.
+- Hỗ trợ resume bằng cờ `--pretrain /path/to/ckpt.pth`.
 
-and 
-## t-SNE Visualization
+### 2. Linear Probing & Đánh giá Classifier
 
-**(1) Standard Cross-Entropy**
-<p align="center">
-  <img src="figures/SupCE.jpg" width="400">
-</p>
+Chạy trọn gói train linear head + đánh giá confusion matrix qua `run_classify.sh`:
 
-**(2) Supervised Contrastive Learning**
-<p align="center">
-  <img src="figures/SupContrast.jpg" width="800">
-</p>
-
-**(3) SimCLR**
-<p align="center">
-  <img src="figures/SimCLR.jpg" width="800">
-</p>
-
-## Reference
+```bash
+GPU_ID=0 \
+MODEL_NAME=sfnet \
+NUM_CLASSES=6 \
+SUPCON_CKPT=./save/SupCon/path_models/<experiment>/ckpt_epoch_20.pth \
+DATA_DIR=../datasets \
+EVAL_DATA_DIR=../datasets/Output_Dataset \
+SAVE_DIR=./eval_results \
+bash run_classify.sh
 ```
-@Article{khosla2020supervised,
-    title   = {Supervised Contrastive Learning},
-    author  = {Prannay Khosla and Piotr Teterwak and Chen Wang and Aaron Sarna and Yonglong Tian and Phillip Isola and Aaron Maschinot and Ce Liu and Dilip Krishnan},
-    journal = {arXiv preprint arXiv:2004.11362},
-    year    = {2020},
+
+Hoặc chạy từng bước:
+
+```bash
+# Train linear classifier
+python3 main_classifier.py \
+  --model sfnet --dataset path --data_folder ../datasets \
+  --ckpt /path/to/supcon_ckpt.pth --n_cls 6 --batch_size 64 --learning_rate 0.1 --epochs 2
+
+# Đánh giá và xuất confusion matrix
+python3 infer_classifier.py \
+  --model sfnet --data_folder ../datasets/Output_Dataset \
+  --ckpt ./save/Linear/Linear_path_sfnet_lr_0.1/last.pth --n_cls 6 --save_dir ./eval_results
+```
+
+### 3. Trích xuất đặc trưng & Vẽ t-SNE
+
+```bash
+GPU_ID=0 \
+MODEL_NAME=sfnet \
+CKPT_PATH=./save/SupCon/path_models/<experiment>/ckpt_epoch_20.pth \
+DATA_FOLDER=../datasets/Output_Dataset \
+OUTPUT_DIR=./visualize \
+bash infer.sh
+```
+
+Kết quả được lưu tại `<OUTPUT_DIR>/tsne_full.png` và `<OUTPUT_DIR>/per_label/class_*.png`.
+
+### 4. Demo phân loại trên thư mục ảnh
+
+```bash
+GPU_ID=0 \
+MODEL_NAME=sfnet \
+NUM_CLASSES=6 \
+DATA_FOLDER=../datasets/blur/images \
+CKPT_PATH=./save/Linear/Linear_path_sfnet_lr_0.1/last.pth \
+bash demo.sh
+```
+
+## Tích hợp checkpoint vào `main_pipeline`
+
+Sau khi có checkpoint DAM (từ bước SupCon hoặc Linear Probing), sao chép vào thư mục `main_pipeline/` hoặc truyền đường dẫn trực tiếp qua `--degrad_ckpt`:
+
+```bash
+cp ./save/Linear/Linear_path_sfnet_lr_0.1/last.pth ../main_pipeline/sfnet_new_linear.pth
+```
+
+Lưu ý: tham số `--degrad_model` bên `main_pipeline` (mặc định `sfnet`) phải khớp với `--model` đã dùng khi huấn luyện DAM.
+
+## Tham khảo
+
+Module này được phát triển dựa trên mã nguồn [SupContrast](https://github.com/HobbitLong/SupContrast):
+
+```bibtex
+@article{khosla2020supervised,
+  title={Supervised Contrastive Learning},
+  author={Khosla, Prannay and Teterwak, Piotr and Wang, Chen and Sarna, Aaron and Tian, Yonglong and Isola, Phillip and Maschinot, Aaron and Liu, Ce and Krishnan, Dilip},
+  journal={NeurIPS},
+  year={2020}
 }
 ```

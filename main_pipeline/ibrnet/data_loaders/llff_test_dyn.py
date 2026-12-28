@@ -29,12 +29,13 @@ from ibrnet.data_loaders.create_dark.create_dark import process_image
 from ibrnet.data_loaders.create_rain.create_rain import create_rain
 from ibrnet.data_loaders.create_noise.create_noise import burst_noise
 from ibrnet.data_loaders.create_snow.create_snow import snow_sim
+from .data_utils import resolve_data_path
 
 class LLFFTestDatasetDynamic(Dataset):
     
     def __init__(self, args, mode, scenes=(), random_crop=True, **kwargs):
             
-        self.folder_path = os.path.join("/workspace/raid/os_callbot/kiennh/nerf-gan/GNT/data/nerf_llff_data/")
+        self.folder_path = resolve_data_path(args, "nerf_llff_data")
         self.args = args
         self.mode = mode  # train / test / validation
         self.num_source_views = args.num_source_views

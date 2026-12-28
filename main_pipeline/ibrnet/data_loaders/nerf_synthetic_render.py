@@ -22,6 +22,7 @@ import json
 
 sys.path.append("../")
 from .data_utils import rectify_inplane_rotation, get_nearest_pose_ids
+from .data_utils import resolve_data_path
 
 
 def read_cameras(pose_file):
@@ -66,7 +67,7 @@ class NerfSyntheticRenderDataset(Dataset):
         scenes=(),
         **kwargs
     ):
-        self.folder_path = os.path.join("/home/vinayak/restoration_nerf/dark/LOM_full")
+        self.folder_path = resolve_data_path(args, "eval_dataset", "LOM_full")
         self.rectify_inplane_rotation = args.rectify_inplane_rotation
         mode = "test"
         if mode == "validation":

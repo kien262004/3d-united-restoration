@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-
+import os
 import configargparse
 
 
@@ -23,10 +23,16 @@ def config_parser():
     parser.add_argument(
         "--rootdir",
         type=str,
-        default="/data/cilab4090/restoration_nerf",
-        help="the path to the project root directory. Replace this path with yours!",
+        default=os.path.dirname(os.path.abspath(__file__)),
+        help="path to the project root directory (outputs and default data root)",
     )
-    parser.add_argument("--expname", type=str, help="experiment name")
+    parser.add_argument(
+        "--data_root",
+        type=str,
+        default="",
+        help="optional base directory for datasets (defaults to <rootdir>/data)",
+    )
+    parser.add_argument("--expname", type=str, default="default_exp", help="experiment name")
     parser.add_argument("--distributed", action="store_true", help="if use distributed training")
     parser.add_argument("--local_rank", type=int, default=0, help="rank for distributed training")
     parser.add_argument(
@@ -39,26 +45,24 @@ def config_parser():
     )
 
     ########## dataset options ##########
-    ## train and eval dataset
     parser.add_argument(
         "--train_dataset",
         type=str,
         default="ibrnet_collected",
-        help="the training dataset, should either be a single dataset, "
-        'or multiple datasets connected with "+", for example, ibrnet_collected+llff+spaces',
+        help="training dataset name, or multiple datasets joined with '+'",
     )
     parser.add_argument(
         "--dataset_weights",
         nargs="+",
         type=float,
         default=[],
-        help="the weights for training datasets, valid when multiple datasets are used.",
+        help="weights for training datasets when multiple datasets are used",
     )
     parser.add_argument(
         "--train_scenes",
         nargs="+",
         default=[],
-        help="optional, specify a subset of training scenes from training dataset",
+        help="optional subset of training scenes from training dataset",
     )
     parser.add_argument(
         "--eval_dataset", type=str, default="llff_test", help="the dataset to evaluate"
@@ -67,24 +71,21 @@ def config_parser():
         "--eval_scenes",
         nargs="+",
         default=[],
-        help="optional, specify a subset of scenes from eval_dataset to evaluate",
+        help="optional subset of scenes from eval_dataset to evaluate",
     )
-    ## others
     parser.add_argument(
         "--testskip",
         type=int,
         default=8,
-        help="will load 1/N images from test/val sets, "
-        "useful for large datasets like deepvoxels or nerf_synthetic",
+        help="load 1/N images from test/val sets (useful for large datasets)",
     )
 
     ########## model options ##########
-    ## ray sampling options
     parser.add_argument(
         "--sample_mode",
         type=str,
         default="uniform",
-        help="how to sample pixels from images for training:" "uniform|center",
+        help="how to sample pixels from images for training: uniform|center",
     )
     parser.add_argument(
         "--center_ratio", type=float, default=0.8, help="the ratio of center crop to keep"
@@ -101,8 +102,6 @@ def config_parser():
         default=256,
         help="number of rays processed in parallel, decrease if running out of memory",
     )
-
-    ## model options
     parser.add_argument(
         "--coarse_feat_dim", type=int, default=32, help="2D feature dimension for coarse level"
     )
@@ -123,6 +122,26 @@ def config_parser():
         "--anti_alias_pooling", type=int, default=1, help="if use anti-alias pooling"
     )
 
+    ########## degradation-aware module (DAM) options ##########
+    parser.add_argument(
+        "--degrad_model",
+        type=str,
+        default="sfnet",
+        choices=["sfnet", "resnet18", "resnet34", "resnet50", "resnet101"],
+        help="backbone architecture for degrad_net (must match DAM checkpoint)",
+    )
+    parser.add_argument(
+        "--degrad_ckpt",
+        type=str,
+        default="sfnet_new_linear.pth",
+        help="path to pretrained DAM checkpoint (set empty to skip initial DAM loading)",
+    )
+    parser.add_argument(
+        "--freeze_degrad",
+        action="store_true",
+        help="freeze degrad_net parameters during training",
+    )
+
     ########## checkpoints ##########
     parser.add_argument(
         "--no_reload", action="store_true", help="do not reload weights from saved ckpt"
@@ -131,7 +150,7 @@ def config_parser():
         "--ckpt_path",
         type=str,
         default="",
-        help="specific weights npy file to reload for coarse network",
+        help="specific checkpoint file to reload",
     )
     parser.add_argument(
         "--no_load_opt", action="store_true", help="do not load optimizer when reloading"
@@ -140,12 +159,15 @@ def config_parser():
         "--no_load_scheduler", action="store_true", help="do not load scheduler when reloading"
     )
 
-    ########### iterations & learning rate options ##########
+    ########## iterations & learning rate options ##########
     parser.add_argument("--n_iters", type=int, default=250000, help="num of iterations")
     parser.add_argument(
         "--lrate_feature", type=float, default=1e-3, help="learning rate for feature extractor"
     )
-    parser.add_argument("--lrate_mlp", type=float, default=5e-4, help="learning rate for mlp")
+    parser.add_argument("--lrate_mlp", type=float, default=5e-4, help="learning rate for mlp/transformer")
+    parser.add_argument(
+        "--lrate_degrad", type=float, default=1e-5, help="learning rate for degrad_net"
+    )
     parser.add_argument(
         "--lrate_decay_factor",
         type=float,
@@ -156,7 +178,13 @@ def config_parser():
         "--lrate_decay_steps",
         type=int,
         default=50000,
-        help="decay learning rate by a factor every specified number of steps",
+        help="decay learning rate every specified number of steps",
+    )
+    parser.add_argument(
+        "--vgg_loss_weight",
+        type=float,
+        default=0.01,
+        help="weight for VGG perceptual loss (set 0 to disable)",
     )
 
     ########## rendering options ##########
@@ -167,7 +195,7 @@ def config_parser():
         "--N_importance", type=int, default=64, help="number of important samples per ray"
     )
     parser.add_argument(
-        "--inv_uniform", action="store_true", help="if True, will uniformly sample inverse depths"
+        "--inv_uniform", action="store_true", help="if True, uniformly sample inverse depths"
     )
     parser.add_argument(
         "--det", action="store_true", help="deterministic sampling for coarse and fine samples"
@@ -175,22 +203,22 @@ def config_parser():
     parser.add_argument(
         "--white_bkgd",
         action="store_true",
-        help="apply the trick to avoid fitting to white background",
+        help="apply white background compositing",
     )
     parser.add_argument(
         "--render_stride",
         type=int,
         default=1,
-        help="render with large stride for validation to save time",
+        help="render with stride for validation to save time",
     )
 
     ########## logging/saving options ##########
     parser.add_argument("--i_print", type=int, default=100, help="frequency of terminal printout")
     parser.add_argument(
-        "--i_img", type=int, default=500, help="frequency of tensorboard image logging"
+        "--i_img", type=int, default=500, help="frequency of validation image logging"
     )
     parser.add_argument(
-        "--i_weights", type=int, default=10000, help="frequency of weight ckpt saving"
+        "--i_weights", type=int, default=10000, help="frequency of checkpoint saving"
     )
 
     ########## evaluation options ##########
@@ -198,26 +226,30 @@ def config_parser():
         "--llffhold",
         type=int,
         default=8,
-        help="will take every 1/N images as LLFF test set, paper uses 8",
+        help="take every 1/N images as LLFF test set (paper uses 8)",
     )
 
     ########## transibr options ##########
     parser.add_argument("--net", type=str, default="mlp_ibr")
     parser.add_argument("--viewtrans_depth", type=int, default=2)
-    parser.add_argument("--skips", type=list, default=[4])
+    parser.add_argument("--skips", type=int, nargs="+", default=[4])
     parser.add_argument("--netwidth", type=int, default=64)
     parser.add_argument("--fc_depth", type=int, default=8)
     parser.add_argument("--posenc_mode", type=str, default="pre_add")
     parser.add_argument("--rendtrans_depth", type=int, default=2)
-    parser.add_argument("--transsep_fine", type=bool, default=False)
+    parser.add_argument("--transsep_fine", action="store_true")
     parser.add_argument("--out_corr", type=str, default="pre_add")
     parser.add_argument("--finetune", action="store_true", help="if finetuning")
     parser.add_argument("--many2many", action="store_true", help="if regularise the embedding")
     parser.add_argument("--folder_name", type=str, default="dehaze-nerf")
-    parser.add_argument("--pretrained_allweights", action="store_true", help="if regularise the embedding")
-    parser.add_argument("--pretrained_onlyembeds", action="store_true", help="if regularise the embedding")
-    parser.add_argument("--typeofmodel", type=str, default="embed")
+    parser.add_argument(
+        "--pretrained_allweights", action="store_true", help="load pretrained weights non-strictly"
+    )
+    parser.add_argument(
+        "--pretrained_onlyembeds", action="store_true", help="load pretrained embeddings non-strictly"
+    )
+    parser.add_argument("--typeofmodel", type=str, default="yesstrgth_dyndeg_emb_wgt_strenc")
     parser.add_argument("--ft_corrup", type=str, default="None")
     parser.add_argument("--mask_train", type=str, default="onlymask")
-    
+
     return parser

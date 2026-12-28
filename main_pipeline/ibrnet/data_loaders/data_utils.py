@@ -14,6 +14,7 @@
 
 import numpy as np
 import math
+import os
 from PIL import Image
 import torchvision.transforms as transforms
 import torch
@@ -285,5 +286,11 @@ def get_nearest_pose_ids(
 
     sorted_ids = np.argsort(dists)
     selected_ids = sorted_ids[:num_select]
-    # print(angular_dists[selected_ids] * 180 / np.pi)
     return selected_ids
+
+
+def resolve_data_path(args, *subpaths):
+    """Resolve a dataset directory under args.data_root (or <args.rootdir>/data)."""
+    data_root = getattr(args, "data_root", "") or os.path.join(args.rootdir, "data")
+    return os.path.join(data_root, *subpaths)
+
